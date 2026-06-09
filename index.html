@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Spese contanti" />
+<meta name="theme-color" content="#f5f4f0" />
+<title>Spese contanti</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #eeede9;
+    --border: rgba(0,0,0,0.10);
+    --border-strong: rgba(0,0,0,0.18);
+    --text: #1a1916;
+    --text-muted: #6b6a66;
+    --text-faint: #a09f9b;
+    --accent: #1a1916;
+    --danger: #c0392b;
+    --radius: 14px;
+    --radius-sm: 9px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #18181a;
+      --surface: #242428;
+      --surface2: #2e2e33;
+      --border: rgba(255,255,255,0.09);
+      --border-strong: rgba(255,255,255,0.16);
+      --text: #f0efe9;
+      --text-muted: #9b9a96;
+      --text-faint: #5e5d5a;
+      --danger: #e05c4b;
+    }
+  }
+
+  html, body {
+    height: 100%;
+    font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+
+  .app {
+    max-width: 430px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--safe-top);
+    padding-bottom: calc(var(--safe-bottom) + 70px);
+  }
+
+  .header {
+    padding: 20px 20px 12px;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+  }
+  .header-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .app-title {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+  .total-display {
+    font-size: 42px;
+    font-weight: 700;
+    letter-spacing: -2px;
+    color: var(--text);
+    line-height: 1;
+  }
+  .total-sub {
+    font-size: 13px;
+    color: var(--text-faint);
+    margin-top: 4px;
+    padding-bottom: 12px;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  /* Saldo contanti */
+  .balance-row {
+    display: flex;
+    gap: 10px;
+    padding: 12px 20px 0;
+  }
+  .balance-card {
+    flex: 1;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .balance-label {
+    font-size: 11px;
+    color: var(--text-faint);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .balance-amt {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+  .balance-amt.positive { color: #1D9E75; }
+  .balance-amt.negative { color: var(--danger); }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 12px 20px 0;
+  }
+  .tab {
+    flex: 1;
+    height: 34px;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: all 0.15s;
+  }
+  .tab.active {
+    background: var(--surface);
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+
+  .content {
+    flex: 1;
+    padding: 16px 20px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .cat-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+  }
+  .cat-icon { font-size: 20px; margin-bottom: 6px; line-height: 1; }
+  .cat-name { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; font-weight: 500; }
+  .cat-amt { font-size: 19px; font-weight: 700; letter-spacing: -0.5px; color: var(--text); }
+  .cat-count { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
+
+  .log-list { display: flex; flex-direction: column; gap: 8px; }
+  .log-item {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .log-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .log-info { flex: 1; min-width: 0; }
+  .log-name {
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text);
+  }
+  .log-meta { font-size: 12px; color: var(--text-faint); margin-top: 2px; }
+  .log-amt { font-size: 16px; font-weight: 700; color: var(--text); white-space: nowrap; }
+  .log-del {
+    background: none; border: none;
+    color: var(--text-faint);
+    font-size: 20px; line-height: 1;
+    cursor: pointer; padding: 4px;
+    border-radius: 6px;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.15s;
+  }
+  .log-del:active { color: var(--danger); }
+
+  .empty {
+    text-align: center;
+    padding: 48px 0 24px;
+    color: var(--text-faint);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .empty-icon { font-size: 36px; margin-bottom: 10px; }
+
+  /* FAB */
+  .fab {
+    position: fixed;
+    bottom: calc(var(--safe-bottom) + 20px);
+    right: 20px;
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: var(--text);
+    color: var(--bg);
+    border: none;
+    font-size: 28px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.22);
+    z-index: 100;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.15s;
+  }
+  .fab:active { transform: scale(0.93); }
+
+  /* Bottom sheet */
+  .sheet-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.35);
+    z-index: 200;
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+  }
+  .sheet-overlay.open { display: block; }
+
+  .sheet {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    padding: 8px 20px calc(var(--safe-bottom) + 28px);
+    z-index: 201;
+    transform: translateY(100%);
+    transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+    max-width: 430px;
+    margin: 0 auto;
+  }
+  .sheet.open { transform: translateY(0); }
+
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--border-strong);
+    border-radius: 2px;
+    margin: 8px auto 20px;
+  }
+  .sheet-title { font-size: 17px; font-weight: 600; margin-bottom: 18px; color: var(--text); }
+
+  /* Tipo operazione */
+  .type-toggle {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .type-btn {
+    flex: 1;
+    height: 40px;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border-strong);
+    background: transparent;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--text-muted);
+    -webkit-tap-highlight-color: transparent;
+    transition: all 0.15s;
+  }
+  .type-btn.active-spesa {
+    background: #fdecea;
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .type-btn.active-entrata {
+    background: #d8f0e4;
+    border-color: #1D9E75;
+    color: #1D9E75;
+  }
+  @media (prefers-color-scheme: dark) {
+    .type-btn.active-spesa { background: #3a1a18; }
+    .type-btn.active-entrata { background: #0d2e1e; }
+  }
+
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-faint);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  input[type="text"], input[type="number"], select {
+    width: 100%;
+    height: 48px;
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+    padding: 0 14px;
+    font-family: inherit;
+    -webkit-appearance: none;
+    appearance: none;
+    outline: none;
+    margin-bottom: 14px;
+  }
+  input:focus, select:focus {
+    border-color: #1a1916;
+    box-shadow: 0 0 0 3px rgba(26,25,22,0.10);
+  }
+  .row-2 { display: flex; gap: 10px; }
+  .row-2 > div { flex: 1; }
+
+  .save-btn {
+    width: 100%;
+    height: 52px;
+    border-radius: var(--radius);
+    background: var(--text);
+    color: var(--bg);
+    border: none;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.12s, opacity 0.12s;
+    margin-top: 4px;
+  }
+  .save-btn:active { transform: scale(0.97); opacity: 0.88; }
+
+  .toast {
+    position: fixed;
+    bottom: calc(var(--safe-bottom) + 90px);
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--text);
+    color: var(--bg);
+    padding: 10px 20px;
+    border-radius: 100px;
+    font-size: 14px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+    white-space: nowrap;
+    z-index: 300;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Pill entrata/uscita nel log */
+  .pill {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 100px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .pill-spesa { background: #fdecea; color: var(--danger); }
+  .pill-entrata { background: #d8f0e4; color: #1D9E75; }
+  @media (prefers-color-scheme: dark) {
+    .pill-spesa { background: #3a1a18; }
+    .pill-entrata { background: #0d2e1e; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <span class="app-title">Spese contanti</span>
+    </div>
+    <div class="total-display" id="total">€0,00</div>
+    <div class="total-sub" id="total-sub">totale uscite</div>
+  </div>
+
+  <!-- Saldo / entrate / uscite -->
+  <div class="balance-row">
+    <div class="balance-card">
+      <div class="balance-label">💰 in cassa</div>
+      <div class="balance-amt positive" id="bal-entrate">€0,00</div>
+    </div>
+    <div class="balance-card">
+      <div class="balance-label">📤 spese</div>
+      <div class="balance-amt" id="bal-uscite">€0,00</div>
+    </div>
+    <div class="balance-card">
+      <div class="balance-label">⚖️ saldo</div>
+      <div class="balance-amt" id="bal-saldo">€0,00</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tab-log" onclick="switchTab('log')">Cronologia</button>
+    <button class="tab" id="tab-cats" onclick="switchTab('cats')">Categorie</button>
+  </div>
+
+  <div class="content">
+    <div id="view-log"></div>
+    <div id="view-cats" style="display:none"></div>
+  </div>
+</div>
+
+<button class="fab" onclick="openSheet()" aria-label="aggiungi voce">+</button>
+
+<div class="sheet-overlay" id="overlay" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">Nuova voce</div>
+
+  <div class="type-toggle">
+    <button class="type-btn active-spesa" id="btn-spesa" onclick="setType('spesa')">− Spesa</button>
+    <button class="type-btn" id="btn-entrata" onclick="setType('entrata')">+ Entrata</button>
+  </div>
+
+  <label>Descrizione</label>
+  <input type="text" id="f-name" placeholder="es. caffè, mercato, farmacia" autocomplete="off" />
+  <div class="row-2">
+    <div>
+      <label>Importo (€)</label>
+      <input type="number" id="f-amt" placeholder="0,00" min="0" step="0.01" inputmode="decimal" />
+    </div>
+    <div>
+      <label>Categoria</label>
+      <select id="f-cat">
+        <option value="alimentari">🛒 Alimentari</option>
+        <option value="bar">☕ Bar & caffè</option>
+        <option value="ristorazione">🍽️ Ristorazione</option>
+        <option value="trasporti">🚌 Trasporti</option>
+        <option value="salute">💊 Salute</option>
+        <option value="casa">🏠 Casa</option>
+        <option value="abbigliamento">👕 Abbigliamento</option>
+        <option value="svago">🎭 Svago</option>
+        <option value="sport">🏃 Sport</option>
+        <option value="altro">📦 Altro</option>
+      </select>
+    </div>
+  </div>
+  <button class="save-btn" onclick="addItem()">Registra</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CAT = {
+  alimentari:   { label: 'Alimentari',   icon: '🛒', color: '#1D9E75' },
+  bar:          { label: 'Bar & caffè',  icon: '☕', color: '#BA7517' },
+  ristorazione: { label: 'Ristorazione', icon: '🍽️', color: '#D85A30' },
+  trasporti:    { label: 'Trasporti',    icon: '🚌', color: '#378ADD' },
+  salute:       { label: 'Salute',       icon: '💊', color: '#D4537E' },
+  casa:         { label: 'Casa',         icon: '🏠', color: '#7F77DD' },
+  abbigliamento:{ label: 'Abbigliamento',icon: '👕', color: '#639922' },
+  svago:        { label: 'Svago',        icon: '🎭', color: '#888780' },
+  sport:        { label: 'Sport',        icon: '🏃', color: '#5DCAA5' },
+  altro:        { label: 'Altro',        icon: '📦', color: '#888780' },
+};
+
+let items = [];
+let activeTab = 'log';
+let currentType = 'spesa';
+
+try { items = JSON.parse(localStorage.getItem('contanti_items') || '[]'); } catch(e) {}
+
+function save() {
+  try { localStorage.setItem('contanti_items', JSON.stringify(items)); } catch(e) {}
+}
+
+function fmt(n) {
+  return '€' + Math.abs(n).toFixed(2).replace('.', ',');
+}
+
+function setType(t) {
+  currentType = t;
+  document.getElementById('btn-spesa').className = 'type-btn' + (t === 'spesa' ? ' active-spesa' : '');
+  document.getElementById('btn-entrata').className = 'type-btn' + (t === 'entrata' ? ' active-entrata' : '');
+}
+
+function render() {
+  const spese = items.filter(i => i.type === 'spesa').reduce((s, i) => s + i.amount, 0);
+  const entrate = items.filter(i => i.type === 'entrata').reduce((s, i) => s + i.amount, 0);
+  const saldo = entrate - spese;
+
+  document.getElementById('total').textContent = fmt(spese);
+  const n = items.length;
+  document.getElementById('total-sub').textContent =
+    n === 0 ? 'nessuna voce registrata' :
+    n === 1 ? '1 voce registrata' : n + ' voci registrate';
+
+  document.getElementById('bal-entrate').textContent = fmt(entrate);
+  document.getElementById('bal-uscite').textContent = fmt(spese);
+
+  const saldoEl = document.getElementById('bal-saldo');
+  saldoEl.textContent = (saldo >= 0 ? '+' : '−') + fmt(saldo);
+  saldoEl.className = 'balance-amt ' + (saldo >= 0 ? 'positive' : 'negative');
+
+  if (activeTab === 'log') renderLog();
+  else renderCats();
+}
+
+function renderLog() {
+  const el = document.getElementById('view-log');
+  if (items.length === 0) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">💵</div>Nessuna voce ancora.<br>Premi + per aggiungere.</div>`;
+    return;
+  }
+  el.innerHTML = `<div class="log-list">` + items.map(i => {
+    const m = CAT[i.cat] || CAT.altro;
+    const isSpesa = i.type === 'spesa';
+    return `<div class="log-item">
+      <div class="log-dot" style="background:${m.color}"></div>
+      <div class="log-info">
+        <div class="log-name">${esc(i.name)}</div>
+        <div class="log-meta">${m.icon} ${m.label} · ${i.date}
+          &nbsp;<span class="pill ${isSpesa ? 'pill-spesa' : 'pill-entrata'}">${isSpesa ? 'uscita' : 'entrata'}</span>
+        </div>
+      </div>
+      <div class="log-amt" style="color:${isSpesa ? 'var(--danger)' : '#1D9E75'}">${isSpesa ? '−' : '+'}${fmt(i.amount)}</div>
+      <button class="log-del" onclick="deleteItem(${i.id})" aria-label="elimina">×</button>
+    </div>`;
+  }).join('') + `</div>`;
+}
+
+function renderCats() {
+  const el = document.getElementById('view-cats');
+  const totals = {};
+  items.filter(i => i.type === 'spesa').forEach(i => {
+    if (!totals[i.cat]) totals[i.cat] = { amount: 0, count: 0 };
+    totals[i.cat].amount += i.amount;
+    totals[i.cat].count++;
+  });
+  const cats = Object.entries(totals).sort((a, b) => b[1].amount - a[1].amount);
+  if (cats.length === 0) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📊</div>Nessuna spesa ancora.</div>`;
+    return;
+  }
+  el.innerHTML = `<div class="cat-grid">` + cats.map(([cat, d]) => {
+    const m = CAT[cat] || CAT.altro;
+    return `<div class="cat-card">
+      <div class="cat-icon">${m.icon}</div>
+      <div class="cat-name">${m.label}</div>
+      <div class="cat-amt">${fmt(d.amount)}</div>
+      <div class="cat-count">${d.count} ${d.count === 1 ? 'voce' : 'voci'}</div>
+    </div>`;
+  }).join('') + `</div>`;
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.getElementById('tab-log').classList.toggle('active', tab === 'log');
+  document.getElementById('tab-cats').classList.toggle('active', tab === 'cats');
+  document.getElementById('view-log').style.display = tab === 'log' ? '' : 'none';
+  document.getElementById('view-cats').style.display = tab === 'cats' ? '' : 'none';
+  render();
+}
+
+function addItem() {
+  const name = document.getElementById('f-name').value.trim();
+  const amt = parseFloat(document.getElementById('f-amt').value.replace(',', '.'));
+  const cat = document.getElementById('f-cat').value;
+  if (!name || isNaN(amt) || amt <= 0) {
+    showToast('Inserisci descrizione e importo valido');
+    return;
+  }
+  const d = new Date();
+  items.unshift({
+    id: Date.now(),
+    name, amount: amt, cat,
+    type: currentType,
+    date: d.toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric' })
+  });
+  save();
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-amt').value = '';
+  closeSheet();
+  render();
+  showToast(currentType === 'spesa' ? 'Spesa registrata ✓' : 'Entrata registrata ✓');
+}
+
+function deleteItem(id) {
+  items = items.filter(i => i.id !== id);
+  save(); render();
+}
+
+function openSheet() {
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('sheet').classList.add('open');
+  setTimeout(() => document.getElementById('f-name').focus(), 350);
+}
+
+function closeSheet() {
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('sheet').classList.remove('open');
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function esc(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+render();
+</script>
+</body>
+</html>
